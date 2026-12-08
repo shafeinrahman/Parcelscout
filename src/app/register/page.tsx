@@ -57,7 +57,7 @@ export default function RegisterPage() {
       <div className="flex flex-col w-full items-center justify-center py-12 px-gutter">
         <div className="mb-space-sm flex items-center gap-space-xs text-secondary text-label-sm tracking-widest uppercase">
           <span className="w-2 h-2 rounded-full bg-outline" />
-          <span>// PARCELSCOUT_ANALYST</span>
+          <span>{"// PARCELSCOUT_ANALYST"}</span>
         </div>
 
         <div className="w-full max-w-[420px] bg-surface-container-lowest border border-outline-variant rounded p-space-xl flex flex-col">

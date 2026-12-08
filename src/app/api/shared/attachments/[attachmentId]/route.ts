@@ -1,7 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { verifyAttachmentShareToken } from "@/lib/auth";
 import { getPool } from "@/lib/db";
-import { readAttachmentResponse } from "@/lib/uploads";
+import {
+  ensureAttachmentDataColumn,
+  readAttachmentResponse,
+} from "@/lib/uploads";
 import { isValidUuid } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -11,6 +14,7 @@ interface SharedAttachmentRow {
   parcel_id: string;
   file_name: string;
   file_type: string | null;
+  file_data: Buffer | null;
 }
 
 export async function GET(
@@ -39,8 +43,9 @@ export async function GET(
   }
 
   const pool = getPool();
+  await ensureAttachmentDataColumn(pool);
   const result = await pool.query<SharedAttachmentRow>(
-    `SELECT id, parcel_id, file_name, file_type
+    `SELECT id, parcel_id, file_name, file_type, file_data
      FROM parcel_attachments
      WHERE id = $1 AND parcel_id = $2
      LIMIT 1`,
@@ -59,6 +64,7 @@ export async function GET(
     row.parcel_id,
     row.id,
     row.file_name,
-    row.file_type
+    row.file_type,
+    row.file_data
   );
 }

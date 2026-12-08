@@ -10,6 +10,7 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./project.sql:/docker-entrypoint-initdb.d/01_project.sql:ro
       - ./db/migrations/002_auth_and_seed.sql:/docker-entrypoint-initdb.d/02_auth_and_seed.sql:ro
+      - ./db/migrations/003_attachment_data.sql:/docker-entrypoint-initdb.d/03_attachment_data.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSessionUserFromCookies } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 import {
+  ensureAttachmentDataColumn,
   getAttachmentDiskPath,
   readAttachmentResponse,
 } from "@/lib/uploads";
@@ -16,6 +17,7 @@ interface AttachmentMetaRow {
   uploaded_by: string | null;
   file_name: string;
   file_type: string | null;
+  file_data: Buffer | null;
 }
 
 export async function GET(
@@ -33,8 +35,9 @@ export async function GET(
   }
 
   const pool = getPool();
+  await ensureAttachmentDataColumn(pool);
   const result = await pool.query<AttachmentMetaRow>(
-    `SELECT id, parcel_id, uploaded_by, file_name, file_type
+    `SELECT id, parcel_id, uploaded_by, file_name, file_type, file_data
      FROM parcel_attachments
      WHERE id = $1 AND parcel_id = $2
      LIMIT 1`,
@@ -49,7 +52,13 @@ export async function GET(
     );
   }
 
-  return readAttachmentResponse(id, attachmentId, row.file_name, row.file_type);
+  return readAttachmentResponse(
+    id,
+    attachmentId,
+    row.file_name,
+    row.file_type,
+    row.file_data
+  );
 }
 
 export async function DELETE(
@@ -67,7 +76,7 @@ export async function DELETE(
   }
 
   const pool = getPool();
-  const existing = await pool.query<AttachmentMetaRow>(
+  const existing = await pool.query<Omit<AttachmentMetaRow, "file_data">>(
     `SELECT id, parcel_id, uploaded_by, file_name, file_type
      FROM parcel_attachments
      WHERE id = $1 AND parcel_id = $2
@@ -95,6 +104,7 @@ export async function DELETE(
     [attachmentId, id]
   );
 
+  // Best-effort cleanup if a legacy local-disk file exists
   const diskPath = getAttachmentDiskPath(id, attachmentId, row.file_name);
   await unlink(diskPath).catch(() => {});
 

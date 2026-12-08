@@ -275,6 +275,11 @@ export function ParcelDetailDrawer({
       return;
     }
 
+    if (selectedFile.size > 4 * 1024 * 1024) {
+      setUploadError("File exceeds maximum size of 4 MB.");
+      return;
+    }
+
     setUploading(true);
     setUploadError(null);
 
@@ -290,6 +295,9 @@ export function ParcelDetailDrawer({
         }
       );
       if (!res.ok) {
+        if (res.status === 413) {
+          throw new Error("File exceeds maximum upload size of 4 MB.");
+        }
         const payload = (await res.json().catch(() => ({}))) as {
           error?: string;
         };
@@ -618,7 +626,7 @@ export function ParcelDetailDrawer({
               )}
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono-data text-[10px] text-outline">
-                  Max 10 MB · Shared with team
+                  Max 4 MB · Shared with team
                 </span>
                 <button
                   type="submit"

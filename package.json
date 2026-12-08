@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
+    "db:init": "tsx scripts/init-db.ts",
     "create-user": "tsx scripts/create-user.ts"
   },
   "dependencies": {

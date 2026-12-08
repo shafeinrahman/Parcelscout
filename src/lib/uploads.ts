@@ -1,9 +1,35 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
+import type { Pool } from "pg";
 import { isValidUuid } from "@/lib/validation";
 
-export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024; // 10 MB
+export const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024; // 4 MB (within Vercel 4.5 MB request body limit)
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __parcelScoutAttachmentSchemaReady: Promise<void> | undefined;
+}
+
+/**
+ * Ensures `parcel_attachments.file_data` exists even if migration 003
+ * has not yet been applied manually against an existing Neon/Postgres DB.
+ */
+export async function ensureAttachmentDataColumn(pool: Pool): Promise<void> {
+  if (!globalThis.__parcelScoutAttachmentSchemaReady) {
+    globalThis.__parcelScoutAttachmentSchemaReady = pool
+      .query(
+        `ALTER TABLE parcel_attachments
+         ADD COLUMN IF NOT EXISTS file_data BYTEA`
+      )
+      .then(() => undefined)
+      .catch((err) => {
+        globalThis.__parcelScoutAttachmentSchemaReady = undefined;
+        throw err;
+      });
+  }
+  await globalThis.__parcelScoutAttachmentSchemaReady;
+}
 
 const MIME_SHORT_MAP: Record<string, string> = {
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
@@ -66,23 +92,11 @@ export function normalizeFileType(mimeType: string, fileName: string): string {
   return "application/octet-stream";
 }
 
-export async function readAttachmentResponse(
-  parcelId: string,
-  attachmentId: string,
+export function buildAttachmentDownloadResponse(
+  fileBuffer: Buffer,
   fileName: string,
   fileType: string | null
-): Promise<NextResponse> {
-  const diskPath = getAttachmentDiskPath(parcelId, attachmentId, fileName);
-  let fileBuffer: Buffer;
-  try {
-    fileBuffer = await readFile(diskPath);
-  } catch {
-    return NextResponse.json(
-      { error: "Attachment file is missing from storage." },
-      { status: 404 }
-    );
-  }
-
+): NextResponse {
   const contentType =
     fileType && fileType.includes("/") ? fileType : "application/octet-stream";
 
@@ -95,4 +109,30 @@ export async function readAttachmentResponse(
       "X-Content-Type-Options": "nosniff",
     },
   });
+}
+
+export async function readAttachmentResponse(
+  parcelId: string,
+  attachmentId: string,
+  fileName: string,
+  fileType: string | null,
+  fileData?: Buffer | null
+): Promise<NextResponse> {
+  if (fileData) {
+    return buildAttachmentDownloadResponse(fileData, fileName, fileType);
+  }
+
+  // Fallback for legacy local-disk attachments
+  const diskPath = getAttachmentDiskPath(parcelId, attachmentId, fileName);
+  let fileBuffer: Buffer;
+  try {
+    fileBuffer = await readFile(diskPath);
+  } catch {
+    return NextResponse.json(
+      { error: "Attachment file is missing from storage." },
+      { status: 404 }
+    );
+  }
+
+  return buildAttachmentDownloadResponse(fileBuffer, fileName, fileType);
 }

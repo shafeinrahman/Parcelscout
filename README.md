@@ -144,18 +144,22 @@ Passwords must be at least 8 characters.
 
 ---
 
-## Deploying to Vercel Later
+## Deploying to Vercel + Neon
 
-Vercel does not run the `docker-compose.yml` Postgres container, so use a managed PostgreSQL provider with **PostGIS** enabled (such as **Supabase** or **Neon**):
+ParcelScout supports serverless deployment on **Vercel** backed by **Neon** PostgreSQL (with PostGIS):
 
-1. Provision a PostgreSQL database and ensure the `postgis` and `uuid-ossp` extensions are enabled.
-2. Run [project.sql](project.sql) and then [db/migrations/002_auth_and_seed.sql](db/migrations/002_auth_and_seed.sql) against your managed database.
-3. Create your initial internal user(s) locally with `DATABASE_URL` pointing to the managed database:
+1. **Create a Neon database** (in [Neon Console](https://console.neon.tech) or via Vercel Marketplace → Neon Integration) and copy the pooled `DATABASE_URL` connection string (`?sslmode=require`).
+2. **Initialize the schema and seed data** from your local machine:
    ```bash
-   DATABASE_URL="postgresql://..." npm run create-user -- --email ... --name "..." --password "..."
+   DATABASE_URL="postgresql://..." npm run db:init
    ```
-4. In Vercel Project Settings -> Environment Variables, configure:
-   - `DATABASE_URL`: Managed Postgres connection string. Include `?sslmode=require` (or set `DATABASE_SSL=true`) because managed Postgres providers typically require TLS.
-   - `JWT_SECRET`: A long random secret (at least 16+ characters, ideally 48+ random bytes).
-   - `NODE_ENV`: `production` (set automatically by Vercel).
-5. All API route handlers run on the Node.js runtime (`export const runtime = 'nodejs'`) and share a pooled `pg` client (`max: 5` on `globalThis`).
+   *(Alternatively, run [project.sql](project.sql), [db/migrations/002_auth_and_seed.sql](db/migrations/002_auth_and_seed.sql), and [db/migrations/003_attachment_data.sql](db/migrations/003_attachment_data.sql) in order inside the Neon SQL Editor.)*
+3. **Optionally create an initial analyst user** via CLI (or register directly in the browser at `/register`):
+   ```bash
+   DATABASE_URL="postgresql://..." npm run create-user -- --email analyst@company.com --name "Alex Rivera" --password "StrongPassword123!"
+   ```
+4. **Configure Environment Variables in Vercel** (Project Settings → Environment Variables):
+   - `DATABASE_URL`: Neon pooled Postgres connection string (SSL is enabled automatically for `.neon.tech` and `sslmode=require`).
+   - `JWT_SECRET`: A long random secret (`openssl rand -base64 48`, minimum 16 characters).
+5. **Deploy to Vercel**:
+   Push to GitHub and import the repository in Vercel (or run `vercel --prod`). All API routes run on the Node.js runtime (`export const runtime = 'nodejs'`), use serverless-tuned `pg.Pool` connections, and store parcel attachments in PostgreSQL (`parcel_attachments.file_data`, max 4 MB) so no local filesystem persistence is required.

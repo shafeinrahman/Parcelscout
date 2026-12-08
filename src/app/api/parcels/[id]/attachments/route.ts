@@ -1,11 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionUserFromCookies } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 import {
-  getAttachmentDiskPath,
+  ensureAttachmentDataColumn,
   MAX_ATTACHMENT_BYTES,
   normalizeFileType,
   sanitizeFilename,
@@ -117,7 +115,7 @@ export async function POST(
   }
   if (fileEntry.size > MAX_ATTACHMENT_BYTES) {
     return NextResponse.json(
-      { error: "File exceeds maximum size of 10 MB." },
+      { error: "File exceeds maximum size of 4 MB." },
       { status: 413 }
     );
   }
@@ -131,52 +129,44 @@ export async function POST(
     return NextResponse.json({ error: "Parcel not found." }, { status: 404 });
   }
 
+  await ensureAttachmentDataColumn(pool);
+
   const attachmentId = randomUUID();
   const safeName = sanitizeFilename(fileEntry.name);
   const fileType = normalizeFileType(fileEntry.type, safeName);
   const fileUrl = `/api/parcels/${id}/attachments/${attachmentId}`;
-  const diskPath = getAttachmentDiskPath(id, attachmentId, safeName);
-
   const buffer = Buffer.from(await fileEntry.arrayBuffer());
-  await mkdir(path.dirname(diskPath), { recursive: true });
-  await writeFile(diskPath, buffer);
 
-  try {
-    const insertRes = await pool.query<AttachmentRow>(
-      `WITH inserted AS (
-         INSERT INTO parcel_attachments (id, parcel_id, uploaded_by, file_name, file_url, file_type)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         RETURNING id, parcel_id, uploaded_by, file_name, file_url, file_type, uploaded_at
-       )
-       SELECT
-         i.id,
-         i.parcel_id,
-         i.uploaded_by,
-         u.full_name AS uploaded_by_name,
-         i.file_name,
-         i.file_url,
-         i.file_type,
-         i.uploaded_at
-       FROM inserted i
-       LEFT JOIN users u ON u.id = i.uploaded_by`,
-      [attachmentId, id, user.id, safeName, fileUrl, fileType]
-    );
+  const insertRes = await pool.query<AttachmentRow>(
+    `WITH inserted AS (
+       INSERT INTO parcel_attachments (id, parcel_id, uploaded_by, file_name, file_url, file_type, file_data)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING id, parcel_id, uploaded_by, file_name, file_url, file_type, uploaded_at
+     )
+     SELECT
+       i.id,
+       i.parcel_id,
+       i.uploaded_by,
+       u.full_name AS uploaded_by_name,
+       i.file_name,
+       i.file_url,
+       i.file_type,
+       i.uploaded_at
+     FROM inserted i
+     LEFT JOIN users u ON u.id = i.uploaded_by`,
+    [attachmentId, id, user.id, safeName, fileUrl, fileType, buffer]
+  );
 
-    const created = insertRes.rows[0];
-    if (!created) {
-      await unlink(diskPath).catch(() => {});
-      return NextResponse.json(
-        { error: "Failed to save attachment metadata." },
-        { status: 500 }
-      );
-    }
-
+  const created = insertRes.rows[0];
+  if (!created) {
     return NextResponse.json(
-      { attachment: mapAttachmentRow(created) },
-      { status: 201 }
+      { error: "Failed to save attachment." },
+      { status: 500 }
     );
-  } catch (err) {
-    await unlink(diskPath).catch(() => {});
-    throw err;
   }
+
+  return NextResponse.json(
+    { attachment: mapAttachmentRow(created) },
+    { status: 201 }
+  );
 }

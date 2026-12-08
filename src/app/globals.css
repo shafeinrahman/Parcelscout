@@ -1,0 +1,207 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --c-background: 245 250 255;
+  --c-tertiary: 8 17 23;
+  --c-surface: 245 250 255;
+  --c-on-error: 255 255 255;
+  --c-tertiary-fixed: 219 228 237;
+  --c-on-surface-variant: 68 71 74;
+  --c-on-surface: 22 28 33;
+  --c-secondary-fixed-dim: 192 199 207;
+  --c-on-tertiary-fixed: 20 29 35;
+  --c-tertiary-fixed-dim: 191 200 208;
+  --c-on-secondary-fixed: 21 28 34;
+  --c-outline-variant: 197 198 202;
+  --c-surface-variant: 221 227 233;
+  --c-on-primary: 255 255 255;
+  --c-on-primary-fixed-variant: 67 71 76;
+  --c-primary-container: 33 37 41;
+  --c-error: 186 26 26;
+  --c-error-container: 255 218 214;
+  --c-surface-bright: 245 250 255;
+  --c-on-tertiary: 255 255 255;
+  --c-secondary-fixed: 220 227 236;
+  --c-on-secondary: 255 255 255;
+  --c-secondary: 88 95 102;
+  --c-on-tertiary-container: 132 141 149;
+  --c-surface-container-highest: 221 227 233;
+  --c-on-error-container: 147 0 10;
+  --c-surface-container-low: 238 244 250;
+  --c-surface-tint: 91 95 99;
+  --c-outline: 117 119 123;
+  --c-surface-container-lowest: 255 255 255;
+  --c-on-primary-container: 136 140 145;
+  --c-surface-container-high: 227 233 239;
+  --c-primary: 12 16 20;
+  --c-surface-container: 233 238 245;
+  --c-on-secondary-fixed-variant: 65 72 78;
+  --c-on-primary-fixed: 24 28 32;
+  --c-tertiary-container: 29 38 45;
+  --c-on-secondary-container: 94 101 108;
+  --c-secondary-container: 220 227 236;
+  --c-inverse-primary: 195 199 204;
+  --c-primary-fixed-dim: 195 199 204;
+  --c-on-tertiary-fixed-variant: 63 72 79;
+  --c-primary-fixed: 224 227 232;
+  --c-on-background: 22 28 33;
+  --c-inverse-surface: 43 49 54;
+  --c-inverse-on-surface: 236 241 248;
+  --c-surface-dim: 213 219 225;
+}
+
+html.dark {
+  color-scheme: dark;
+  --c-background: 15 20 25;
+  --c-tertiary: 226 234 242;
+  --c-surface: 15 20 25;
+  --c-on-error: 255 255 255;
+  --c-tertiary-fixed: 36 45 56;
+  --c-on-surface-variant: 184 196 208;
+  --c-on-surface: 235 241 247;
+  --c-secondary-fixed-dim: 71 85 105;
+  --c-on-tertiary-fixed: 235 241 247;
+  --c-tertiary-fixed-dim: 71 85 105;
+  --c-on-secondary-fixed: 235 241 247;
+  --c-outline-variant: 58 70 84;
+  --c-surface-variant: 45 55 68;
+  --c-on-primary: 255 255 255;
+  --c-on-primary-fixed-variant: 184 196 208;
+  --c-primary-container: 37 99 235;
+  --c-error: 248 113 113;
+  --c-error-container: 92 25 25;
+  --c-surface-bright: 28 36 45;
+  --c-on-tertiary: 15 20 25;
+  --c-secondary-fixed: 36 45 56;
+  --c-on-secondary: 15 20 25;
+  --c-secondary: 148 163 184;
+  --c-on-tertiary-container: 148 163 184;
+  --c-surface-container-highest: 45 55 68;
+  --c-on-error-container: 254 202 202;
+  --c-surface-container-low: 22 29 36;
+  --c-surface-tint: 148 163 184;
+  --c-outline: 140 154 168;
+  --c-surface-container-lowest: 15 20 25;
+  --c-on-primary-container: 219 234 254;
+  --c-surface-container-high: 36 45 56;
+  --c-primary: 96 165 250;
+  --c-surface-container: 28 36 45;
+  --c-on-secondary-fixed-variant: 184 196 208;
+  --c-on-primary-fixed: 235 241 247;
+  --c-tertiary-container: 36 45 56;
+  --c-on-secondary-container: 184 196 208;
+  --c-secondary-container: 36 45 56;
+  --c-inverse-primary: 33 37 41;
+  --c-primary-fixed-dim: 58 70 84;
+  --c-on-tertiary-fixed-variant: 184 196 208;
+  --c-primary-fixed: 36 45 56;
+  --c-on-background: 235 241 247;
+  --c-inverse-surface: 235 241 247;
+  --c-inverse-on-surface: 15 20 25;
+  --c-surface-dim: 12 16 20;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    overscroll-behavior: none;
+  }
+}
+
+/* Wireframe custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgb(var(--c-surface-container-low));
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--c-outline-variant));
+  border-radius: 2px;
+}
+
+/* MapLibre wireframe control overrides */
+.maplibregl-ctrl-group {
+  border-radius: 2px !important;
+  border: 1px solid rgb(var(--c-outline-variant)) !important;
+  box-shadow: none !important;
+  background-color: rgb(var(--c-surface-container-lowest)) !important;
+}
+
+.maplibregl-ctrl-group button {
+  width: 28px !important;
+  height: 28px !important;
+  border-color: rgb(var(--c-outline-variant)) !important;
+}
+
+.maplibregl-ctrl-group button:hover {
+  background-color: rgb(var(--c-surface-container-low)) !important;
+}
+
+html.dark .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(0.9);
+}
+
+.maplibregl-ctrl-scale {
+  border-radius: 2px !important;
+  border: 1px solid rgb(var(--c-on-surface)) !important;
+  border-top: none !important;
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  color: #161c21 !important;
+  font-family: var(--font-mono), monospace !important;
+  font-size: 10px !important;
+  padding: 1px 6px !important;
+}
+
+html.dark .maplibregl-ctrl-scale {
+  background-color: rgba(15, 20, 25, 0.9) !important;
+  color: #ebf1f7 !important;
+}
+
+.maplibregl-ctrl-attrib {
+  font-size: 10px !important;
+  background-color: rgba(255, 255, 255, 0.85) !important;
+  color: #44474a !important;
+}
+
+html.dark .maplibregl-ctrl-attrib {
+  background-color: rgba(15, 20, 25, 0.85) !important;
+  color: #b8c4d0 !important;
+}
+
+/* Dual range slider transparent input overlays */
+.dual-range-input {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: none;
+  background: transparent;
+}
+
+.dual-range-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  width: 14px;
+  height: 14px;
+  background: rgb(var(--c-surface-container-lowest));
+  border: 2px solid rgb(var(--c-on-surface));
+  border-radius: 2px;
+  cursor: ew-resize;
+}
+
+.dual-range-input::-moz-range-thumb {
+  pointer-events: auto;
+  width: 14px;
+  height: 14px;
+  background: rgb(var(--c-surface-container-lowest));
+  border: 2px solid rgb(var(--c-on-surface));
+  border-radius: 2px;
+  cursor: ew-resize;
+}
